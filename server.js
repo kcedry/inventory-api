@@ -6,12 +6,33 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const pool = mysql.createPool({
-  host: 'localhost',
-  user: 'root',
-  password: '', // Add your MySQL password here
-  database: 'inventory_db',
-});
+// Uses Railway's MYSQL_URL in production, or falls back to local XAMPP/MySQL
+const pool = process.env.MYSQL_URL
+  ? mysql.createPool(process.env.MYSQL_URL)
+  : mysql.createPool({
+      host: 'localhost',
+      user: 'root',
+      password: '',
+      database: 'inventory_db',
+    });
+
+// Automatically create the table on Railway if it doesn't exist yet
+async function initDb() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS products (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(150) NOT NULL,
+      sku VARCHAR(50) NOT NULL UNIQUE,
+      price DECIMAL(10, 2) NOT NULL,
+      quantity INT NOT NULL DEFAULT 0,
+      description TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  console.log('Database table ready.');
+}
+
+initDb().catch((err) => console.error('DB init error:', err));
 
 // GET all products
 app.get('/api/products', async (req, res) => {
@@ -74,6 +95,7 @@ app.delete('/api/products/:id', async (req, res) => {
   }
 });
 
-app.listen(3000, () => {
-  console.log('REST API running on http://localhost:3000');
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`REST API running on port ${PORT}`);
 });

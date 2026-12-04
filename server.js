@@ -6,7 +6,6 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Uses Railway's MYSQL_URL in production, or falls back to local XAMPP/MySQL
 const pool = process.env.MYSQL_URL
   ? mysql.createPool(process.env.MYSQL_URL)
   : mysql.createPool({
@@ -16,7 +15,6 @@ const pool = process.env.MYSQL_URL
       database: 'inventory_db',
     });
 
-// Automatically create the table on Railway if it doesn't exist yet
 async function initDb() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS products (
@@ -34,7 +32,6 @@ async function initDb() {
 
 initDb().catch((err) => console.error('DB init error:', err));
 
-// GET all products
 app.get('/api/products', async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM products ORDER BY id DESC');
@@ -44,7 +41,6 @@ app.get('/api/products', async (req, res) => {
   }
 });
 
-// POST create product
 app.post('/api/products', async (req, res) => {
   const { name, sku, price, quantity, description } = req.body;
   try {
@@ -65,7 +61,6 @@ app.post('/api/products', async (req, res) => {
   }
 });
 
-// PUT update product
 app.put('/api/products/:id', async (req, res) => {
   const { name, sku, price, quantity, description } = req.body;
   try {
@@ -82,7 +77,6 @@ app.put('/api/products/:id', async (req, res) => {
   }
 });
 
-// DELETE product
 app.delete('/api/products/:id', async (req, res) => {
   try {
     const [result] = await pool.query('DELETE FROM products WHERE id = ?', [req.params.id]);
